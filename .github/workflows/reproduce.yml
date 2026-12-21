@@ -1,0 +1,28 @@
+name: Check profile reloads
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  profile:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out the reproduction
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5, pinned for repeatable runs
+        with:
+          persist-credentials: false
+      - name: Verify and compile the upstream source
+        run: make build CXX=g++-14
+      - name: Exercise the profile edit and check the main file control
+        run: |
+          set -euo pipefail
+          ./probe fixture | tee result.txt
+          grep --fixed-strings --line-regexp 'Profile on disk: shell: /bin/bash' result.txt
+          grep --fixed-strings --line-regexp 'After main file timestamp change: shell: /bin/bash' result.txt
+      - name: Assert that editing the profile alone reloads Bash
+        run: |
+          grep --fixed-strings 'After profile edit:' result.txt
+          grep --fixed-strings --line-regexp 'After profile edit: shell: /bin/bash' result.txt
